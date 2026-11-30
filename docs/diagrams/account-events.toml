@@ -1,0 +1,40 @@
+# account domain events (EventStorming): the commands that raise the four events of the Account aggregate. The events
+# are stored in outbox_events and no consumer subscribes to them, so the view has no reacting context.
+# Build: python3 ~/.claude/skills/arch-diagrams/scripts/build.py docs/diagrams/account-events.toml
+
+[diagram]
+name = "account-events"
+layout = "events"
+theme = "default"
+title = "Account domain events"
+eyebrow = "account · domain events"
+description = """EventStorming view: the account commands that raise its four domain events and the Account aggregate \
+that owns them. No consumer reacts to them yet."""
+
+[events]
+own = "account"
+columns = ["actor", "command", "aggregate", "event"]
+
+[[flows]]
+actor = "API client"
+command = ["Open account", "OpenAccount"]
+aggregate = "Account"
+event = ["Account opened", "AccountOpened"]
+
+[[flows]]
+actor = "API client"
+command = ["Credit account", "CreditAccount"]
+aggregate = "Account"
+event = ["Account credited", "AccountCredited"]
+
+[[flows]]
+actor = "API client"
+command = ["Debit account", "DebitAccount"]
+aggregate = "Account"
+event = ["Account debited", "AccountDebited"]
+
+[[flows]]
+actor = "API client"
+command = ["Request withdrawal", "RequestWithdrawal"]
+aggregate = "Account"
+event = ["Account withdrawn", "AccountWithdrawn"]

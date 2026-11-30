@@ -38,8 +38,8 @@ types, and reads the result back. It carries its own `baseUrl`, so no environmen
 The domain events view shows the commands that raise each event and the aggregate that owns it. No consumer reacts
 to them yet.
 
-Sources: [account-flow.html](docs/diagrams/account-flow.html),
-[account-events.html](docs/diagrams/account-events.html).
+Sources: [account-flow.toml](docs/diagrams/account-flow.toml),
+[account-events.toml](docs/diagrams/account-events.toml).
 
 ### Use cases
 
