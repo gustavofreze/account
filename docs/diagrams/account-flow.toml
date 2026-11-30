@@ -1,0 +1,46 @@
+# account communication: an HTTP client opens accounts and creates transactions; every write stores the aggregate and
+# its outbox_events row in one MySQL transaction. Nothing relays the outbox and the service calls no dependency.
+# Build: python3 ~/.claude/skills/arch-diagrams/scripts/build.py docs/diagrams/account-flow.toml
+
+[diagram]
+name = "account-flow"
+layout = "flow"
+theme = "default"
+title = "Account service communication"
+eyebrow = "account · communication"
+description = """One write request through the account service: an HTTP client opens an account or creates a \
+transaction, the service writes the account or transaction with its outbox_events row in one MySQL transaction and \
+answers. It calls no dependency, and nothing relays the outbox yet."""
+
+[focal]
+name = "account"
+kind = "service"
+subtitle = "Cardholder accounts and their transactions"
+groups = [
+  ["Accounts", "Open, find"],
+  ["Transactions", "Credit, debit, withdraw"],
+  ["Queries", "Balance, transactions"],
+  ["Outbox", "Four account events"],
+]
+
+[[callers]]
+name = "API client"
+kind = "app"
+note = ["Postman collection,", "any HTTP client"]
+ask = "Accounts, transactions"
+
+[[dependencies]]
+name = "No dependency call"
+note = "Standalone service"
+placeholder = true
+
+[store]
+name = "MySQL"
+tech = "mysql"
+note = ["accounts, transactions,", "outbox_events"]
+kind = "database"
+write = "Writes account + outbox"
+commit = "Commit"
+
+[legend]
+card = "Caller"
