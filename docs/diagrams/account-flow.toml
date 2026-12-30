@@ -27,7 +27,8 @@ groups = [
 name = "API client"
 kind = "app"
 note = ["Postman collection,", "any HTTP client"]
-ask = "Accounts, transactions"
+ask = "Opens account, transacts"
+response = "Account, balance"
 
 [[dependencies]]
 name = "No dependency call"
@@ -40,7 +41,7 @@ tech = "mysql"
 note = ["accounts, transactions,", "outbox_events"]
 kind = "database"
 write = "Writes account + outbox"
-commit = "Commit"
+commit = "Commit confirmed"
 
 [legend]
 card = "Caller"
