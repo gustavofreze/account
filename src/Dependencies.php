@@ -93,7 +93,7 @@ final readonly class Dependencies
                     'charset'       => 'utf8mb4',
                     'password'      => $settings->password,
                     'driverOptions' => [
-                        Mysql::ATTR_INIT_COMMAND     => 'SET time_zone = "-03:00"',
+                        Mysql::ATTR_INIT_COMMAND     => 'SET time_zone = "+00:00"',
                         Mysql::ATTR_EMULATE_PREPARES => false
                     ]
                 ], new Configuration());

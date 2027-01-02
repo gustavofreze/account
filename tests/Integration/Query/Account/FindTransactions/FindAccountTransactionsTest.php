@@ -266,6 +266,47 @@ final class FindAccountTransactionsTest extends IntegrationTestCase
         $this->endpoint->handle(request: $request);
     }
 
+    public function testFindAllFollowingTheNextCursorThenTheFollowingTransactionReturns(): void
+    {
+        /** @Given a registered account */
+        $this->fixtures()->insertAccount(id: self::ACCOUNT_ID, document: self::HOLDER_DOCUMENT);
+
+        /** @And two transactions recorded one minute apart, closer than any offset between time zones */
+        $this->fixtures()->insertTransaction(
+            id: '0198bfc0-2222-7000-8000-000000000001',
+            amount: -100.00,
+            accountId: self::ACCOUNT_ID,
+            createdAt: '2026-08-11 09:59:00.000000',
+            operationTypeId: 1
+        );
+        $this->fixtures()->insertTransaction(
+            id: '0198bfc0-2222-7000-8000-000000000002',
+            amount: 300.00,
+            accountId: self::ACCOUNT_ID,
+            createdAt: self::NEWEST_AT,
+            operationTypeId: 4
+        );
+
+        /** @And the first page of one transaction */
+        $path = sprintf(self::TRANSACTIONS_PATH, self::ACCOUNT_ID, 'page%5Bsize%5D=1');
+        $first = $this->endpoint->handle(
+            request: AccountRequests::get(path: $path, accountId: self::ACCOUNT_ID)
+        );
+        $firstBody = json_decode((string)$first->getBody(), true);
+
+        /** @When the next cursor is followed */
+        $second = $this->endpoint->handle(
+            request: AccountRequests::get(path: $firstBody['links']['next'], accountId: self::ACCOUNT_ID)
+        );
+
+        /** @Then the second page carries the older transaction and is the last one */
+        $secondBody = json_decode((string)$second->getBody(), true);
+
+        self::assertSame(['0198bfc0-2222-7000-8000-000000000002'], array_column($firstBody['data'], 'id'));
+        self::assertSame(['0198bfc0-2222-7000-8000-000000000001'], array_column($secondBody['data'], 'id'));
+        self::assertFalse($secondBody['meta']['has_next']);
+    }
+
     public function testFindAllWithACursorForgingTheIdentifierThenTheCursorIsInvalid(): void
     {
         /** @Given a registered account */
