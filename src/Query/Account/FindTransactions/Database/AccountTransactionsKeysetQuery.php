@@ -7,6 +7,7 @@ namespace Account\Query\Account\FindTransactions\Database;
 use TinyBlocks\HttpQuery\Clause\Every;
 use TinyBlocks\HttpQuery\Clause\FilterColumns;
 use TinyBlocks\HttpQuery\Clause\Filters;
+use TinyBlocks\HttpQuery\Clause\Fragment;
 use TinyBlocks\HttpQuery\Clause\SeekClause;
 use TinyBlocks\HttpQuery\Clause\SortClause;
 use TinyBlocks\HttpQuery\Cursor\Keyset;
@@ -24,7 +25,10 @@ final readonly class AccountTransactionsKeysetQuery
             ->plain(field: 'operation_type_id', column: 'txn.operation_type_id')
             ->wrapped(field: 'id', column: 'txn.id', binding: 'UUID_TO_BIN(%s)');
 
-        $scope = AccountTransactionsScope::from(accountId: $accountId);
+        $scope = Fragment::of(
+            sql: 'txn.account_id = UUID_TO_BIN(:account_id)',
+            parameters: ['account_id' => $accountId]
+        );
         $filters = Filters::from(columns: $columns, comparisons: $comparisons);
         $seek = SeekClause::from(keyset: $keyset, columns: $columns);
 
@@ -33,8 +37,8 @@ final readonly class AccountTransactionsKeysetQuery
         $sort = SortClause::from(orders: $keyset->orders(), columns: $columns);
         $limit = $keyset->limit()->plusOne();
 
-        $template = '%s WHERE %s ORDER BY %s LIMIT %d';
-        $sql = sprintf($template, Queries::BASE, $predicate->sql(), $sort->sql(), $limit->toInteger());
+        $template = '%s %s ORDER BY %s LIMIT %d';
+        $sql = sprintf($template, Queries::BASE, $predicate->toWhere(), $sort->sql(), $limit->toInteger());
 
         return new AccountTransactionsKeysetQuery(sql: $sql, parameters: $predicate->parameters());
     }

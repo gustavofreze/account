@@ -8,10 +8,11 @@ use Account\Driver\Http\DriverExceptionMapping;
 use Account\Driver\Http\Endpoints\Account\OpenAccount;
 use Account\Query\Shared\Http\QueryExceptionMapping;
 use PHPUnit\Framework\TestCase;
-use Ramsey\Uuid\Uuid;
+use Slim\Psr7\Factory\StreamFactory;
 use Test\Unit\RequestFactory;
 use TinyBlocks\Http\Code;
 use TinyBlocks\Http\ErrorHandler\ErrorMiddleware;
+use TinyBlocks\Uuid\UuidV7;
 
 final class OpenAccountTest extends TestCase
 {
@@ -44,7 +45,7 @@ final class OpenAccountTest extends TestCase
         /** @And the response body should contain a valid account ID */
         $response = json_decode($actual->getBody()->__toString(), true);
 
-        self::assertTrue(Uuid::isValid($response['id']));
+        self::assertNotNull(UuidV7::tryFromString(value: $response['id']));
     }
 
     public function testExceptionWhenUnknownError(): void
@@ -66,6 +67,24 @@ final class OpenAccountTest extends TestCase
 
         self::assertSame('INTERNAL_ERROR', $response['code']);
         self::assertSame('An unexpected error occurred.', $response['message']);
+    }
+
+    public function testExceptionWhenBodyIsMalformed(): void
+    {
+        /** @Given a request to open an account whose body is a truncated JSON document */
+        $body = new StreamFactory()->createStream('{"holder":');
+        $request = RequestFactory::postFrom(payload: [])->withBody($body);
+
+        /** @When the request is processed by the handler */
+        $actual = $this->middleware->process($request, $this->endpoint);
+
+        /** @Then the response status should indicate failure */
+        self::assertSame(Code::UNPROCESSABLE_ENTITY->value, $actual->getStatusCode());
+
+        /** @And the response body should refuse the request as invalid */
+        $response = json_decode($actual->getBody()->__toString(), true);
+
+        self::assertSame('INVALID_REQUEST', $response['code']);
     }
 
     public function testExceptionWhenInvalidRequest(): void

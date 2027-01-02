@@ -8,6 +8,7 @@ use Account\Application\Commands\Command;
 use Account\Driver\Http\InvalidRequest;
 use Respect\Validation\Exceptions\ValidationException;
 use Respect\Validation\ValidatorBuilder;
+use TinyBlocks\Uuid\AnyUuid;
 
 final readonly class Request
 {
@@ -21,7 +22,9 @@ final readonly class Request
     {
         try {
             $amount = ValidatorBuilder::numericVal()->positive();
-            $accountId = ValidatorBuilder::uuid();
+            $accountId = ValidatorBuilder::satisfies(
+                static fn(mixed $value): bool => is_string($value) && !is_null(AnyUuid::tryFromString(value: $value))
+            );
             $operationTypeId = ValidatorBuilder::intType()->positive();
 
             ValidatorBuilder::arrayType()

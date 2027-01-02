@@ -8,6 +8,7 @@ use Account\Application\Ports\Inbound\AccountOpening;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use TinyBlocks\Http\Server\Request as ServerRequest;
 use TinyBlocks\Http\Server\Response;
 
 final readonly class OpenAccount implements RequestHandlerInterface
@@ -18,7 +19,7 @@ final readonly class OpenAccount implements RequestHandlerInterface
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        $payload = json_decode($request->getBody()->__toString(), true);
+        $payload = ServerRequest::from(request: $request)->jsonBody()->toArray();
         $command = new Request(payload: $payload)->toCommand();
 
         $this->accountOpening->handle(command: $command);

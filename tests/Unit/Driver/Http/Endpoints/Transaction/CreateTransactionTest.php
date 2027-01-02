@@ -10,10 +10,11 @@ use Account\Driver\Http\Endpoints\Transaction\CreateTransaction;
 use Account\Driver\Http\Endpoints\Transaction\TransactionDispatcher;
 use Account\Query\Shared\Http\QueryExceptionMapping;
 use PHPUnit\Framework\TestCase;
-use Ramsey\Uuid\Uuid;
+use Slim\Psr7\Factory\StreamFactory;
 use Test\Unit\RequestFactory;
 use TinyBlocks\Http\Code;
 use TinyBlocks\Http\ErrorHandler\ErrorMiddleware;
+use TinyBlocks\Uuid\UuidV7;
 
 final class CreateTransactionTest extends TestCase
 {
@@ -40,7 +41,7 @@ final class CreateTransactionTest extends TestCase
         /** @Given that I have the data to create a normal purchase transaction */
         $payload = [
             'amount'            => 123.45,
-            'account_id'        => Uuid::uuid7()->toString(),
+            'account_id'        => UuidV7::generate()->toString(),
             'operation_type_id' => OperationType::NORMAL_PURCHASE->value
         ];
 
@@ -59,7 +60,7 @@ final class CreateTransactionTest extends TestCase
         /** @Given that I have the data to create a purchase with installment's transaction */
         $payload = [
             'amount'            => 200.00,
-            'account_id'        => Uuid::uuid7()->toString(),
+            'account_id'        => UuidV7::generate()->toString(),
             'operation_type_id' => OperationType::PURCHASE_WITH_INSTALLMENTS->value
         ];
 
@@ -78,7 +79,7 @@ final class CreateTransactionTest extends TestCase
         /** @Given that I have the data to create a withdrawal transaction */
         $payload = [
             'amount'            => 50.00,
-            'account_id'        => Uuid::uuid7()->toString(),
+            'account_id'        => UuidV7::generate()->toString(),
             'operation_type_id' => OperationType::WITHDRAWAL->value
         ];
 
@@ -97,7 +98,7 @@ final class CreateTransactionTest extends TestCase
         /** @Given that I have the data to create a credit voucher transaction */
         $payload = [
             'amount'            => 300.00,
-            'account_id'        => Uuid::uuid7()->toString(),
+            'account_id'        => UuidV7::generate()->toString(),
             'operation_type_id' => OperationType::CREDIT_VOUCHER->value
         ];
 
@@ -136,6 +137,24 @@ final class CreateTransactionTest extends TestCase
         self::assertSame('An unexpected error occurred.', $response['message']);
     }
 
+    public function testExceptionWhenBodyIsMalformed(): void
+    {
+        /** @Given a request to create a transaction whose body is a truncated JSON document */
+        $body = new StreamFactory()->createStream('{"amount":');
+        $request = RequestFactory::postFrom(payload: [])->withBody($body);
+
+        /** @When the request is processed by the handler */
+        $actual = $this->middleware->process($request, $this->endpoint);
+
+        /** @Then the response status should indicate failure */
+        self::assertSame(Code::UNPROCESSABLE_ENTITY->value, $actual->getStatusCode());
+
+        /** @And the response body should refuse the request as invalid */
+        $response = json_decode($actual->getBody()->__toString(), true);
+
+        self::assertSame('INVALID_REQUEST', $response['code']);
+    }
+
     public function testExceptionWhenInvalidRequest(): void
     {
         /** @Given invalid data to create a transaction */
@@ -159,6 +178,31 @@ final class CreateTransactionTest extends TestCase
 
         self::assertSame('INVALID_REQUEST', $response['code']);
         self::assertSame('The value <"xxxxxx"> is not a valid UUID.', $response['message']);
+    }
+
+    public function testExceptionWhenAccountIdIsNotText(): void
+    {
+        /** @Given data to create a transaction whose account ID is a number */
+        $payload = [
+            'amount'            => 300.00,
+            'account_id'        => 12345,
+            'operation_type_id' => OperationType::CREDIT_VOUCHER->value
+        ];
+
+        /** @And this data is used to create a request */
+        $request = RequestFactory::postFrom(payload: $payload);
+
+        /** @When the request is processed by the handler */
+        $actual = $this->middleware->process($request, $this->endpoint);
+
+        /** @Then the response status should indicate failure */
+        self::assertSame(Code::UNPROCESSABLE_ENTITY->value, $actual->getStatusCode());
+
+        /** @And the response body should contain a validation error for the account_id field */
+        $response = json_decode($actual->getBody()->__toString(), true);
+
+        self::assertSame('INVALID_REQUEST', $response['code']);
+        self::assertSame('The value <12345> is not a valid UUID.', $response['message']);
     }
 
     public function testExceptionWhenAccountNotFound(): void
@@ -191,7 +235,7 @@ final class CreateTransactionTest extends TestCase
         /** @Given invalid data to create a transaction */
         $payload = [
             'amount'            => 300.00,
-            'account_id'        => Uuid::uuid7()->toString(),
+            'account_id'        => UuidV7::generate()->toString(),
             'operation_type_id' => 5
         ];
 

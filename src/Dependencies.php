@@ -13,9 +13,7 @@ use Account\Application\Ports\Inbound\AccountDebiting;
 use Account\Application\Ports\Inbound\AccountOpening;
 use Account\Application\Ports\Inbound\AccountWithdrawal;
 use Account\Application\Ports\Outbound\Accounts;
-use Account\Driven\Account\Outbox\AccountEventPayloadSerializer;
 use Account\Driven\Account\Outbox\AccountEventTranslator;
-use Account\Driven\Account\Outbox\Event\AccountOpened;
 use Account\Driven\Account\Repository\AccountRepository;
 use Account\Driven\Shared\Database\MySql\MySqlEngine;
 use Account\Driven\Shared\Database\RelationalConnection;
@@ -38,6 +36,7 @@ use TinyBlocks\Http\ErrorHandler\ErrorMiddleware;
 use TinyBlocks\Http\Logging\LogMiddleware;
 use TinyBlocks\HttpHealthCheck\DoctrineHealthCheck;
 use TinyBlocks\HttpHealthCheck\DrainMarker;
+use TinyBlocks\HttpHealthCheck\FailureLogger;
 use TinyBlocks\HttpHealthCheck\HealthChecks;
 use TinyBlocks\HttpHealthCheck\LivenessHandler;
 use TinyBlocks\HttpHealthCheck\ReadinessHandler;
@@ -47,9 +46,9 @@ use TinyBlocks\Logger\Redactions\SecretRedaction;
 use TinyBlocks\Logger\StreamLogger;
 use TinyBlocks\Mapper\Mapper;
 use TinyBlocks\Mapper\SnakeCase;
-use TinyBlocks\Mapper\Structured;
 use TinyBlocks\Outbox\DoctrineOutboxRepository;
 use TinyBlocks\Outbox\OutboxRepository;
+use TinyBlocks\Outbox\Serialization\PayloadSerializerReflection;
 use TinyBlocks\Outbox\Serialization\PayloadSerializers;
 
 use function DI\autowire;
@@ -101,14 +100,12 @@ final readonly class Dependencies
             },
             Accounts::class             => autowire(AccountRepository::class),
             OutboxRepository::class     => static function (ContainerInterface $container): OutboxRepository {
-                $mapper = Mapper::create()
-                    ->withNaming(namingStrategy: SnakeCase::create())
-                    ->withMapping(type: AccountOpened::class, mapping: Structured::create());
+                $mapper = Mapper::create()->withNaming(namingStrategy: SnakeCase::create());
 
                 return new DoctrineOutboxRepository(
                     connection: $container->get(Connection::class),
                     serializers: PayloadSerializers::createFrom(
-                        elements: [new AccountEventPayloadSerializer(mapper: $mapper)]
+                        elements: [new PayloadSerializerReflection()->withMapper(mapper: $mapper)]
                     ),
                     translators: IntegrationEventTranslators::createFrom(
                         elements: [new AccountEventTranslator()]
@@ -148,8 +145,10 @@ final readonly class Dependencies
             ReadinessHandler::class => static function (ContainerInterface $container): ReadinessHandler {
                 $checks = HealthChecks::createFromEmpty()
                     ->withCritical(check: DoctrineHealthCheck::from(connection: $container->get(Connection::class)));
+                $failureLogger = FailureLogger::from(logger: $container->get(Logger::class));
 
-                return ReadinessHandler::from(checks: $checks, drainMarker: DrainMarker::default());
+                return ReadinessHandler::from(checks: $checks, drainMarker: DrainMarker::default())
+                    ->withFailureListener(listener: $failureLogger);
             }
         ];
     }
