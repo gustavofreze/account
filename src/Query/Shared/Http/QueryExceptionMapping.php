@@ -9,7 +9,7 @@ use TinyBlocks\Http\Code;
 use TinyBlocks\Http\ErrorHandler\ExceptionMapping;
 use TinyBlocks\Http\ErrorHandler\ExceptionMappingTable;
 use TinyBlocks\Http\ErrorHandler\MappedError;
-use TinyBlocks\HttpQuery\Exceptions\HttpQueryException;
+use TinyBlocks\HttpQuery\Exceptions\HttpQueryFailure;
 
 final readonly class QueryExceptionMapping implements ExceptionMapping
 {
@@ -19,19 +19,19 @@ final readonly class QueryExceptionMapping implements ExceptionMapping
             ->when(exceptionClass: AccountNotFound::class)
             ->mapsTo(
                 code: 'ACCOUNT_NOT_FOUND',
-                status: Code::NOT_FOUND->value,
+                status: Code::NOT_FOUND,
                 message: 'Account not found.'
             )
-            ->whenSubclassOf(baseException: HttpQueryException::class)
-            ->resolvesWith(resolver: static fn(HttpQueryException $error): MappedError => new MappedError(
+            ->whenSubclassOf(baseException: HttpQueryFailure::class)
+            ->resolvesWith(resolver: static fn(HttpQueryFailure $error): MappedError => new MappedError(
                 code: 'INVALID_REQUEST',
-                status: Code::UNPROCESSABLE_ENTITY->value,
+                status: Code::UNPROCESSABLE_ENTITY,
                 message: $error->getMessage()
             ))
             ->when(exceptionClass: InvalidRequest::class)
             ->resolvesWith(resolver: static fn(InvalidRequest $error): MappedError => new MappedError(
                 code: 'INVALID_REQUEST',
-                status: Code::UNPROCESSABLE_ENTITY->value,
+                status: Code::UNPROCESSABLE_ENTITY,
                 message: $error->reason
             ));
     }

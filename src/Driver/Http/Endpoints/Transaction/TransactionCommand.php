@@ -11,6 +11,7 @@ use Account\Application\Commands\RequestWithdrawal;
 use Account\Application\Domain\Exceptions\UnsupportedOperationType;
 use Account\Application\Domain\Models\Account\AccountId;
 use Account\Application\Domain\Models\Transaction\OperationType;
+use TinyBlocks\Uuid\AnyUuid;
 
 final readonly class TransactionCommand
 {
@@ -21,7 +22,8 @@ final readonly class TransactionCommand
     public function build(): Command
     {
         $amount = $this->payload['amount'];
-        $accountId = new AccountId(value: $this->payload['account_id']);
+        $identifier = AnyUuid::fromString(value: $this->payload['account_id']);
+        $accountId = new AccountId(value: $identifier->toString());
 
         $operationTypeId = $this->payload['operation_type_id'];
         $operationType = OperationType::tryFrom($operationTypeId);

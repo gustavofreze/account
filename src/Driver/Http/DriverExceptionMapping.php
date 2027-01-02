@@ -23,43 +23,43 @@ final readonly class DriverExceptionMapping implements ExceptionMapping
             ->when(exceptionClass: AccountNotFound::class)
             ->mapsTo(
                 code: 'ACCOUNT_NOT_FOUND',
-                status: Code::NOT_FOUND->value,
+                status: Code::NOT_FOUND,
                 message: 'Account not found.'
             )
             ->when(exceptionClass: AccountAlreadyExists::class)
             ->mapsTo(
                 code: 'ACCOUNT_ALREADY_EXISTS',
-                status: Code::CONFLICT->value,
+                status: Code::CONFLICT,
                 message: 'An account already exists for this holder document number.'
             )
             ->when(exceptionClass: AccountWithInsufficientFunds::class)
             ->mapsTo(
                 code: 'ACCOUNT_WITH_INSUFFICIENT_FUNDS',
-                status: Code::CONFLICT->value,
+                status: Code::CONFLICT,
                 message: 'Account has insufficient funds for this transaction.'
             )
             ->when(exceptionClass: UnsupportedOperationType::class)
             ->mapsTo(
                 code: 'UNSUPPORTED_OPERATION_TYPE',
-                status: Code::UNPROCESSABLE_ENTITY->value,
+                status: Code::UNPROCESSABLE_ENTITY,
                 message: 'The operation type is not supported.'
             )
             ->when(exceptionClass: DocumentFormatNotValid::class)
             ->mapsTo(
                 code: 'DOCUMENT_FORMAT_NOT_VALID',
-                status: Code::UNPROCESSABLE_ENTITY->value,
+                status: Code::UNPROCESSABLE_ENTITY,
                 message: 'The document number must contain only digits, with a length between 11 and 50.'
             )
             ->when(exceptionClass: InvalidAmount::class)
             ->mapsTo(
                 code: 'INVALID_AMOUNT',
-                status: Code::UNPROCESSABLE_ENTITY->value,
+                status: Code::UNPROCESSABLE_ENTITY,
                 message: 'The amount must be positive or zero.'
             )
             ->when(exceptionClass: InvalidRequest::class)
             ->resolvesWith(resolver: static fn(InvalidRequest $error): MappedError => new MappedError(
                 code: 'INVALID_REQUEST',
-                status: Code::UNPROCESSABLE_ENTITY->value,
+                status: Code::UNPROCESSABLE_ENTITY,
                 message: implode(', ', $error->messages)
             ));
     }

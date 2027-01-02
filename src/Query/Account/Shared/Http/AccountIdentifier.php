@@ -7,9 +7,8 @@ namespace Account\Query\Account\Shared\Http;
 use Account\Query\Shared\Http\InvalidRequest;
 use Psr\Container\ContainerInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use Respect\Validation\Exceptions\ValidationException;
-use Respect\Validation\ValidatorBuilder;
 use Slim\Routing\Route;
+use TinyBlocks\Uuid\AnyUuid;
 
 final readonly class AccountIdentifier
 {
@@ -23,14 +22,14 @@ final readonly class AccountIdentifier
         $route = $request->getAttribute('__route__');
         $accountId = $route->getArgument('accountId');
 
-        try {
+        $identifier = AnyUuid::tryFromString(value: $accountId);
+
+        if (is_null($identifier)) {
             $template = 'The value <%s> is not a valid UUID.';
 
-            ValidatorBuilder::uuid()->assert($accountId, sprintf($template, $accountId));
-
-            return new AccountIdentifier(value: $accountId);
-        } catch (ValidationException $exception) {
-            throw new InvalidRequest(reason: $exception->getMessage());
+            throw new InvalidRequest(reason: sprintf($template, $accountId));
         }
+
+        return new AccountIdentifier(value: $identifier->toString());
     }
 }
